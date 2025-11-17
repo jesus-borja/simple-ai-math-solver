@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resolvedor de Expresiones Matemáticas</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.36);
+        }
+        
+        .form-control {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+        
+        .form-control:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: #0d6efd;
+            color: #fff;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #0d6efd, #0dcaf0);
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(45deg, #0b5ed7, #0baccc);
+            transform: translateY(-1px);
+        }
+        
+        .result-box {
+            background: rgba(13, 110, 253, 0.1);
+            border-left: 4px solid #0d6efd;
+        }
+        
+        .loading-spinner {
+            display: none;
+        }
+        
+        .math-examples {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <!-- Header -->
+                <div class="text-center mb-5">
+                    <h1 class="text-white mb-3">
+                        <i class="bi bi-calculator me-2"></i>
+                        Resolvedor Matemático
+                    </h1>
+                    <p class="text-light opacity-75">
+                        Ingresa cualquier expresión matemática y obtén la solución usando IA
+                    </p>
+                </div>
+
+                <!-- Formulario -->
+                <div class="card p-4 mb-4">
+                    <form id="mathForm">
+                        <div class="mb-3">
+                            <label for="mathExpression" class="form-label text-white">
+                                <i class="bi bi-pencil-square me-2"></i>
+                                Expresión Matemática
+                            </label>
+                            <textarea 
+                                class="form-control" 
+                                id="mathExpression" 
+                                rows="3" 
+                                placeholder="Ej: (15 + 3) × 2 ÷ 4 - 5² + √16"
+                                required
+                            ></textarea>
+                            <div class="form-text math-examples">
+                                <strong>Ejemplos:</strong> 2+2×3, √(25)+3², (1/2)×π×r², log(100)
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                <span class="spinner-border spinner-border-sm loading-spinner me-2" role="status"></span>
+                                <i class="bi bi-send-check me-2"></i>
+                                Resolver Expresión
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Resultado -->
+                <div class="card p-4" id="resultCard" style="display: none;">
+                    <h5 class="text-white mb-3">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Resultado
+                    </h5>
+                    <div class="result-box p-3 rounded" id="resultContent">
+                        <!-- El resultado se mostrará aquí -->
+                    </div>
+                </div>
+
+                <!-- Ejemplos -->
+                <div class="card p-4 mt-4">
+                    <h6 class="text-white mb-3">
+                        <i class="bi bi-lightbulb me-2"></i>
+                        Tipos de expresiones soportadas
+                    </h6>
+                    <div class="row math-examples">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li><i class="bi bi-arrow-right me-2"></i>Aritmética básica</li>
+                                <li><i class="bi bi-arrow-right me-2"></i>Potencias y raíces</li>
+                                <li><i class="bi bi-arrow-right me-2"></i>Fracciones</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li><i class="bi bi-arrow-right me-2"></i>Funciones trigonométricas</li>
+                                <li><i class="bi bi-arrow-right me-2"></i>Logaritmos</li>
+                                <li><i class="bi bi-arrow-right me-2"></i>Expresiones complejas</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- JavaScript personalizado -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('mathForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingSpinner = document.querySelector('.loading-spinner');
+            const resultCard = document.getElementById('resultCard');
+            const resultContent = document.getElementById('resultContent');
+            
+            // URL del webhook de n8n - REEMPLAZA CON TU URL
+            // const WEBHOOK_URL = 'https://jbh-n8n.app.n8n.cloud/webhook-test/math-solver';
+            const WEBHOOK_URL = 'https://jbh-n8n.app.n8n.cloud/webhook/math-solver';
+            
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const expression = document.getElementById('mathExpression').value.trim();
+                
+                if (!expression) {
+                    showAlert('Por favor ingresa una expresión matemática.', 'warning');
+                    return;
+                }
+                
+                // Mostrar loading
+                setLoadingState(true);
+                resultCard.style.display = 'none';
+                
+                try {
+                    const response = await fetch(WEBHOOK_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            expression: expression,
+                            timestamp: new Date().toISOString()
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`Error HTTP: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    // Mostrar resultado
+                    showResult(expression, data);
+                    
+                } catch (error) {
+                    console.error('Error:', error);
+                    showAlert('Error al procesar la expresión. Por favor intenta nuevamente.', 'danger');
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+            
+            function setLoadingState(isLoading) {
+                if (isLoading) {
+                    submitBtn.disabled = true;
+                    loadingSpinner.style.display = 'inline-block';
+                    submitBtn.querySelector('i').style.display = 'none';
+                } else {
+                    submitBtn.disabled = false;
+                    loadingSpinner.style.display = 'none';
+                    submitBtn.querySelector('i').style.display = 'inline-block';
+                }
+            }
+            
+            function showResult(expression, data) {
+                // Asumiendo que n8n devuelve la respuesta en data.result
+                // Ajusta según la estructura de tu webhook
+                const result = data.resultado || "No disponible";
+                
+                resultContent.innerHTML = `
+                    <div class="mb-3">
+                        <strong class="text-info">Expresión:</strong>
+                        <div class="text-light mt-1">${expression}</div>
+                    </div>
+                    <div>
+                        <strong class="text-success">Solución:</strong>
+                        <div class="text-light mt-1 fs-5">${result}</div>
+                    </div>
+                    ${data.explanation ? `
+                    <div class="mt-3">
+                        <strong class="text-warning">Explicación:</strong>
+                        <div class="text-light mt-1">${data.explanation}</div>
+                    </div>
+                    ` : ''}
+                `;
+                
+                resultCard.style.display = 'block';
+                resultCard.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            function showAlert(message, type) {
+                // Crear alerta temporal
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+                alertDiv.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                form.prepend(alertDiv);
+                
+                // Auto-remover después de 5 segundos
+                setTimeout(() => {
+                    if (alertDiv.parentElement) {
+                        alertDiv.remove();
+                    }
+                }, 5000);
+            }
+            
+            // Efecto de escritura en el placeholder
+            const textarea = document.getElementById('mathExpression');
+            const originalPlaceholder = textarea.placeholder;
+            let placeholderText = '';
+            let charIndex = 0;
+            let isDeleting = false;
+            
+            function typePlaceholder() {
+                const currentText = isDeleting 
+                    ? originalPlaceholder.substring(0, placeholderText.length - 1)
+                    : originalPlaceholder.substring(0, placeholderText.length + 1);
+                
+                placeholderText = currentText;
+                textarea.placeholder = placeholderText + '|';
+                
+                if (!isDeleting && placeholderText === originalPlaceholder) {
+                    setTimeout(() => isDeleting = true, 1000);
+                } else if (isDeleting && placeholderText === '') {
+                    isDeleting = false;
+                    setTimeout(typePlaceholder, 500);
+                    return;
+                }
+                
+                setTimeout(typePlaceholder, isDeleting ? 50 : 100);
+            }
+            
+            // Iniciar efecto de escritura cuando la página carga
+            setTimeout(typePlaceholder, 1000);
+        });
+    </script>
+</body>
+</html>
